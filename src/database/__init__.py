@@ -1,6 +1,12 @@
-"""Estrutura e inicialização do banco PostgreSQL.
+"""
+Estrutura e inicialização do banco PostgreSQL.
 
-O esquema está em schema.sql. A criação do banco só ocorre quando init_db é
-executado como comando ou suas funções são chamadas explicitamente.
+init_db.py lê as credenciais locais em config/database.ini e cria somente o
+banco, as tabelas e os índices. Pode ser executado por
+'python -m src.database.'nit_db'; importar o pacote não cria o banco.
+
+schema.sql contém o esquema relacional versionado junto ao pacote. Os outros
+módulos obtêm suas configurações de conexão pela função load_settings, sem
+precisar conhecer a lógica de inicialização.
 """
 

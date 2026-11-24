@@ -15,7 +15,7 @@ digital-signature/              Pasta raiz do projeto.
     documents/                  Validação e carimbo visual de PDFs; futuro armazenamento.
     signatures/                 Assinatura CMS incorporada ao PDF; futura verificação.
     database/                   Inicializador do banco e esquema SQL.
-  tests/                        Testes de autenticação, chaves, cadastro e assinatura.
+  tests/                        Testes locais (ignorados pelo Git).
 ```
 
 O esquema em `src/database/schema.sql` contém exatamente as três tabelas solicitadas: `users`, `user_keys` e `signatures`. `document_hash` guarda os 32 bytes de SHA-256 dos trechos indicados pelo `/ByteRange` da assinatura PDF; `signature` guarda uma cópia dos bytes RSA-PSS que também estão no CMS incorporado. `public_key` foi definido como texto para uma chave em formato PEM. O campo `encrypted_private_key` contém versão (`DSK1`), nonce aleatório de 12 bytes, texto cifrado e tag de autenticação de AES-256-GCM em um único valor binário. O identificador do usuário e a chave pública são autenticados como dados associados; alterar qualquer um impede a decifragem.

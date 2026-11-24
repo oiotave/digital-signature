@@ -3,6 +3,8 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+# Testes locais: permanecem no computador, fora dos próximos commits.
+tests/
 # Metadados gerados pela instalação editável do pacote.
 *.egg-info/
 # A cópia local pode conter usuário e senha reais do PostgreSQL.
