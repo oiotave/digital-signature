@@ -10,6 +10,8 @@ digital-signature/              Pasta raiz do projeto.
   pyproject.toml                 Metadados e dependências Python.
   config/                       Configuração local de conexão com o PostgreSQL.
   src/                          Pacote principal da aplicação Python.
+    cli.py                      Menu interativo das funcionalidades disponíveis.
+    __main__.py                 Entrada para `python -m src`.
     auth/                       Cadastro e autorização de acesso à chave de assinatura.
     keys/                       Proteção AES-256-GCM das chaves privadas.
     documents/                  Validação e carimbo visual de PDFs; futuro armazenamento.
@@ -25,7 +27,7 @@ Este esquema guarda metadados e uma cópia da assinatura, mas **não armazena o 
 ## Preparação
 
 1. Tenha Python 3.11 ou superior e um servidor PostgreSQL em execução.
-2. Crie um ambiente virtual e instale a dependência:
+2. Crie um ambiente virtual e instale o projeto e suas dependências:
 
    ```bash
    python3 -m venv .venv
@@ -33,13 +35,33 @@ Este esquema guarda metadados e uma cópia da assinatura, mas **não armazena o 
    ```
 
 3. **Edite `config/database.ini`** e substitua `SUA_SENHA_AQUI` pela sua senha. Ajuste também `host`, `port`, `user` e `database` conforme o seu servidor. `maintenance_database` é o banco existente usado para executar `CREATE DATABASE`, normalmente `postgres`. O arquivo local de credenciais está no `.gitignore`; `config/database.ini.example` é o modelo sem segredos.
-4. Inicialize o banco:
+4. Abra a CLI e escolha a opção **1** para inicializar o banco:
 
    ```bash
-   .venv/bin/python -m src.database.init_db
+   .venv/bin/digital-signature
    ```
 
+   Também é possível iniciar o mesmo menu com `.venv/bin/python -m src`.
+
 O usuário PostgreSQL configurado precisa ter permissão `CREATEDB` para criar o banco. Se o banco já existir, precisa apenas de permissão para criar tabelas e índices nele. O comando pode ser executado novamente para um banco com o esquema atual: não recria o banco nem apaga dados existentes. Se encontrar tabelas da versão anterior (`key_pairs` ou `documents`) ou colunas incompatíveis, ele para antes de alterar o esquema. Dados existentes exigem uma migração planejada separadamente.
+
+## CLI interativa
+
+Depois de configurar o banco, execute `.venv/bin/digital-signature`. Configure a chave mestra antes de usar as opções **2**, **3** ou **4**. O menu reúne as operações já implementadas:
+
+```text
+1. Inicializar banco de dados
+2. Cadastrar usuário
+3. Conferir acesso à chave
+4. Assinar PDF
+0. Sair
+```
+
+O cadastro solicita nome, e-mail e senha. A conferência de acesso e a assinatura pedem o e-mail, uma chave opcional e a senha novamente; a CLI não mantém uma sessão autenticada entre operações. Para assinar, informe o PDF de entrada e, se quiser, o caminho de saída. Sem um caminho de saída, o arquivo recebe o sufixo `_assinado.pdf`. A CLI recusa sobrescrever um arquivo existente. As senhas são solicitadas em um terminal interativo, sem aparecer na linha de comando.
+
+A CLI separa o menu e as operações com linhas em branco. Em um terminal interativo, mensagens informativas aparecem em ciano, sucessos em verde e falhas em vermelho. O resultado permanece visível até pressionar Enter para voltar ao menu. Em saídas redirecionadas, a CLI omite cores e pausa.
+
+Os comandos individuais descritos abaixo continuam disponíveis para uso direto e diagnóstico.
 
 ## Chave mestra e RF02
 
