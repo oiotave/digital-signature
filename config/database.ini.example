@@ -1,0 +1,13 @@
+# Modelo sem segredos. Copie ou edite config/database.ini para uso local.
+[postgres]
+# Endereço e porta do servidor PostgreSQL.
+host = localhost
+port = 5432
+# Usuário usado para criar o banco e suas tabelas.
+user = postgres
+# Nunca coloque uma senha real neste arquivo de exemplo.
+password = SUA_SENHA_AQUI
+# Banco criado para a aplicação, se ainda não existir.
+database = assinaturas_digitais
+# Banco já existente usado para executar CREATE DATABASE.
+maintenance_database = postgres

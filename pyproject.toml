@@ -1,0 +1,36 @@
+# O setuptools empacota o projeto e permite instalação editável com pip.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+# Metadados e dependências necessárias para executar o código implementado.
+[project]
+name = "digital-signature"
+version = "0.1.0"
+description = "Estrutura inicial de um sistema de assinatura digital de PDFs"
+requires-python = ">=3.11"
+dependencies = [
+    # RF01: hash de senha Argon2id com salt aleatório gerado pela biblioteca.
+    "argon2-cffi>=25.1,<26",
+    # RNF03/RNF07: primitivas criptográficas consolidadas, inclusive AES-GCM.
+    "cryptography>=44,<51",
+    # RF10: leitura, reprodução e acréscimo de páginas em documentos PDF.
+    "pypdf>=6,<8",
+    # RF03/RNF06: campo de assinatura PDF com CMS e RSA-PSS por append.
+    "pyHanko>=0.38,<0.39",
+    # Desenvolvimento local: lê a chave mestra de .env sem executar shell.
+    "python-dotenv>=1,<2",
+    # RNF05: cliente PostgreSQL usado pelo inicializador, RF01 e RF02.
+    "psycopg[binary]>=3.2,<4",
+    # RF10: desenho do carimbo visual na página final do PDF.
+    "reportlab>=4.2,<5",
+]
+
+# Inclui os subpacotes auth, keys, documents, signatures e database.
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+# O arquivo SQL precisa acompanhar o pacote instalado.
+[tool.setuptools.package-data]
+"src.database" = ["schema.sql"]
+
