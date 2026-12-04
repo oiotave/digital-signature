@@ -4,5 +4,5 @@ __pycache__/
 .pytest_cache/
 tests/
 *.egg-info/
-config/database.ini
+backend/config/database.ini
 .env

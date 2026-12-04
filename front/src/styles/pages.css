@@ -1,0 +1,79 @@
+/* Entrada pública. */
+.auth-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.auth-panel { width: min(100%, 384px); }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; margin-bottom: 18px; background: var(--muted); border-radius: 999px; }
+.auth-tabs button { min-height: 37px; border: 0; border-radius: 999px; background: transparent; color: var(--muted-foreground); }
+.auth-tabs button[aria-selected="true"] { background: var(--card); color: var(--foreground); box-shadow: 0 1px 4px #25304b22; }
+.auth-panel h1 { margin-bottom: 24px; font-size: 31px; }
+.auth-form { display: grid; gap: 22px; }
+.auth-form .primary-button { width: 100%; margin-top: -4px; }
+
+/* Início e cartões de ação. */
+.home-page { padding: 46px 32px; }
+.eyebrow { margin-bottom: 8px; color: var(--muted-foreground); font-size: 14px; letter-spacing: .015em; }
+.home-page h1 { margin-bottom: 30px; }
+.action-grid { display: grid; gap: 24px; max-width: 960px; }
+.action-card { min-height: 240px; display: flex; flex-direction: column; justify-content: space-between; padding: 28px; color: var(--foreground); text-decoration: none; background: var(--card); border: 1px solid var(--border); border-radius: 20px; }
+.action-card-muted { background: color-mix(in oklch, var(--muted) 60%, var(--background)); }
+.action-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.action-card > svg { color: var(--primary); }
+.action-card h2 { margin-bottom: 7px; }
+.action-card p { color: var(--muted-foreground); font-size: 16px; }
+.card-arrow { display: inline-flex; color: #9b5c07; }
+
+/* Formulários de assinatura e validação. */
+.flow-page { width: min(672px, calc(100% - 40px)); margin: 46px auto 80px; }
+.page-subtitle { margin-top: 5px; color: var(--muted-foreground); font-size: 16px; }
+.picker-slot { margin-top: 32px; }
+.dropzone { width: 100%; min-height: 210px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; color: var(--foreground); background: var(--card); border: 2px dashed var(--border); border-radius: 15px; text-align: center; }
+.dropzone:hover, .dropzone.dragging { border-color: var(--accent); }
+.dropzone svg { margin-bottom: 1px; color: var(--primary); }
+.dropzone strong { font-size: 16px; font-weight: 500; }
+.dropzone span { color: var(--muted-foreground); font-size: 14px; }
+.selected-file { min-height: 86px; display: flex; align-items: center; gap: 18px; padding: 16px 22px; background: var(--card); border: 1px solid var(--border); border-radius: 15px; }
+.selected-file[hidden], .dropzone[hidden] { display: none; }
+.file-icon { color: #a5630d; }
+.file-meta { display: grid; gap: 1px; min-width: 0; }
+.file-meta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 500; }
+.file-meta small { color: var(--muted-foreground); font-size: 13px; }
+.remove-file { margin-left: auto; flex: 0 0 36px; color: var(--muted-foreground); }
+.flow-button { width: 100%; margin-top: 24px; }
+.feedback-slot:not(:empty) { margin-top: 32px; }
+.flow-page .page-subtitle + .feedback-slot:not(:empty) { margin-top: 32px; }
+.flow-page .feedback-slot:not(:empty) + .picker-slot { margin-top: 32px; }
+.notice { display: flex; align-items: flex-start; gap: 14px; padding: 21px; border: 1px solid #d4c690; border-radius: 15px; background: #f4eed8; }
+.notice svg { flex: 0 0 auto; color: #926b15; }
+.notice h2 { font-size: 21px; }
+.notice strong { font-weight: 600; }
+.notice p { margin-top: 5px; color: var(--muted-foreground); }
+
+/* Dados da conta e estado vazio do cofre. */
+.account-page { padding: 46px 32px; }
+.profile-header { display: flex; align-items: center; gap: 17px; margin: 32px 0; }
+.profile-header h2 { font-size: 25px; }
+.avatar { width: 64px; height: 64px; display: grid; place-items: center; background: var(--muted); border-radius: 50%; }
+.profile-details { max-width: 672px; display: grid; gap: 24px; padding-top: 31px; border-top: 1px solid var(--border); }
+.profile-details div { display: grid; gap: 8px; }
+.profile-details dt { color: var(--muted-foreground); }
+.profile-details dd { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.documents-page .empty-documents { min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; margin-top: 40px; border: 1px dashed var(--border); border-radius: 20px; text-align: center; }
+.empty-documents p { color: var(--muted-foreground); font-size: 16px; }
+.empty-documents a { font-size: 16px; }
+
+/* Mesmo diálogo da prévia publicada, com semântica de janela modal. */
+.modal-backdrop { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; padding: 20px; background: #000c; }
+.identity-modal { position: relative; width: min(100%, 512px); padding: 24px; background: var(--background); border: 1px solid var(--border); border-radius: 13px; box-shadow: 0 14px 40px #0003; }
+.identity-modal h2 { margin-bottom: 6px; }
+.identity-modal > p { margin-bottom: 20px; color: var(--muted-foreground); }
+.identity-modal form { display: grid; gap: 19px; }
+.identity-modal .modal-close { position: absolute; top: 9px; right: 9px; color: var(--muted-foreground); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 2px; }
+
+@media (max-width: 640px) {
+  .home-page, .account-page { padding: 32px 20px; }
+  .flow-page { margin-top: 34px; }
+  .home-page h1 { margin-bottom: 22px; }
+  .action-card { min-height: 210px; padding: 22px; }
+  .action-card p { font-size: 14px; }
+  .dropzone { min-height: 185px; }
+}

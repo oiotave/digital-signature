@@ -63,30 +63,20 @@ def authenticate_user(connection: Connection, *, email: str, password: str) -> A
     # O ID usado em autorizações seguintes vem do banco, nunca do solicitante
     return AuthenticatedUser(user_id=row[0], email=row[1])
 
-def authorize_signing(connection: Connection, *, email: str, password: str, key_id: int | None = None) -> AuthorizedSigningKey:
-    """Autentica o usuário e libera apenas uma chave ativa de sua propriedade"""
+def authorize_signing(connection: Connection, *, email: str, password: str) -> AuthorizedSigningKey:
+    """Autentica o usuário e libera sua única chave, se estiver ativa."""
 
     # A consulta à chave privada não ocorre antes de validar a senha
     user = authenticate_user(connection, email=email, password=password)
 
-    if key_id is None:
-        # Seleciona uma chave não revogada do usuário autenticado
-        row = connection.execute(
-            """SELECT id, public_key, encrypted_private_key
-               FROM user_keys
-               WHERE user_id = %s AND revoked_at IS NULL
-               ORDER BY created_at DESC, id DESC
-               LIMIT 1""",
-            (user.user_id,)).fetchone()
-    
-    else:
-        # Mesmo com um key_id informado, o SQL exige o mesmo user_id e recusa
-        # chaves revogadas. Um ID de outro usuário não concede acesso
-        row = connection.execute(
-            """SELECT id, public_key, encrypted_private_key
-               FROM user_keys
-               WHERE user_id = %s AND id = %s AND revoked_at IS NULL""",
-            (user.user_id, key_id)).fetchone()
+    # O índice único de user_keys garante no máximo um registro por usuário.
+    # A consulta não recebe ID de chave do cliente e recusa chaves revogadas.
+    row = connection.execute(
+        """SELECT id, public_key, encrypted_private_key
+           FROM user_keys
+           WHERE user_id = %s AND revoked_at IS NULL
+           FOR SHARE""",
+        (user.user_id,)).fetchone()
 
     if row is None:
         raise AuthorizationError("Chave indisponível para assinatura")
@@ -123,17 +113,18 @@ def authorize_signing(connection: Connection, *, email: str, password: str, key_
         private_key=private_key)
 
 def main() -> None:
-    """Exercita a autorização por terminal; ainda não assina documentos."""
+    """Exercita a autorização por terminal; ainda não assina documentos"""
     parser = argparse.ArgumentParser(description="Confere acesso a uma chave de assinatura")
     parser.add_argument("--email", required=True, help="E-mail cadastrado")
-    parser.add_argument("--key-id", type=int, help="ID da chave desejada (opcional)")
     args = parser.parse_args()
 
-    # Verifica a configuração de conexão antes de pedir a senha no terminal.
+    # Verifica a configuração de conexão antes de pedir a senha no terminal
     try:
         settings = load_settings()
+    
     except ValueError as exc:
         parser.exit(1, f"Configuração inválida: {exc}\n")
+    
     password = getpass("Senha: ")
 
     try:
@@ -145,23 +136,25 @@ def main() -> None:
             dbname=settings["database"],
         ) as connection:
             authorized = authorize_signing(
-                connection, email=args.email, password=password, key_id=args.key_id
-            )
+                connection, email=args.email, password=password)
+
     except AuthenticationError:
         parser.exit(1, "Credenciais inválidas.\n")
+    
     except AuthorizationError:
         parser.exit(1, "Chave indisponível para assinatura.\n")
+    
     except (KeyMaterialError, ValueError, InvalidTag):
-        # Não enviar detalhes do segredo AES-GCM nem da chave privada à saída.
+        # Não enviar detalhes do segredo AES-GCM nem da chave privada à saída
         parser.exit(1, "Não foi possível liberar a chave de assinatura.\n")
+    
     except psycopg.Error:
         parser.exit(1, "Falha ao consultar o PostgreSQL.\n")
 
     # O comando informa apenas IDs públicos; o objeto privado é descartado ao
-    # terminar o processo e nenhuma assinatura foi produzida.
+    # terminar o processo e nenhuma assinatura foi produzida
     print(f"Autorizado: usuário {authorized.user_id}, chave {authorized.key_id}.")
 
-
-# A importação do módulo não solicita senha nem acessa o banco.
+# A importação do módulo não solicita senha nem acessa o banco
 if __name__ == "__main__":
     main()

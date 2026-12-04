@@ -6,7 +6,7 @@ import reportlab
 from pypdf import PdfReader, PdfWriter
 from pypdf.errors import PdfReadError
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
@@ -17,8 +17,9 @@ from reportlab.platypus import Paragraph
 _FONT_NAME = "DigitalSignatureVera"
 _FONT_PATH = Path(reportlab.__file__).resolve().parent / "fonts" / "Vera.ttf"
 _PAGE_WIDTH, _PAGE_HEIGHT = A4
-_MARGIN = 54
-_PADDING = 24
+_MARGIN = 36
+_FONT_SIZE = 9
+_LINE_HEIGHT = 12
 
 def _register_stamp_font() -> TTFont:
     """Registra a fonte usada no carimbo e devolve sua descrição de glifos"""
@@ -47,35 +48,31 @@ def _make_stamp_page(user_name: str) -> bytes:
     if unsupported:
         raise ValueError("O nome contém caracteres não suportados pela fonte do carimbo")
 
-    # Paragraph interpreta marcação; escape() transforma o nome em texto
-    # literal, impedindo que <, > ou & alterem a aparência do documento
+    # O texto pequeno e preto fica junto à margem inferior esquerda. Se o nome
+    # for longo, Paragraph quebra linhas para cima sem ultrapassar a largura
+    # útil da página. escape() impede que caracteres do nome virem marcação.
     style = ParagraphStyle(
         "CarimboAssinatura",
         fontName=_FONT_NAME,
-        fontSize=13,
-        leading=19,
-        alignment=TA_CENTER,
-        textColor=colors.HexColor("#17324D"))
+        fontSize=_FONT_SIZE,
+        leading=_LINE_HEIGHT,
+        alignment=TA_LEFT,
+        textColor=colors.black,
+    )
     
     paragraph = Paragraph(escape(stamp_text), style)
-    panel_width = _PAGE_WIDTH - 2 * _MARGIN
-    text_width = panel_width - 2 * _PADDING
+    text_width = _PAGE_WIDTH - 2 * _MARGIN
     _, text_height = paragraph.wrap(text_width, _PAGE_HEIGHT)
-    panel_height = text_height + 2 * _PADDING
     
-    if panel_height > _PAGE_HEIGHT - 2 * _MARGIN:
+    if text_height > _PAGE_HEIGHT - 2 * _MARGIN:
         raise ValueError("O nome é longo demais para caber no carimbo")
 
-    # O painel centralizado destaca o carimbo sem se sobrepor ao PDF original
-    panel_x = _MARGIN
-    panel_y = (_PAGE_HEIGHT - panel_height) / 2
     stream = BytesIO()
     page = canvas.Canvas(stream, pagesize=A4)
     page.setTitle("Carimbo de assinatura digital")
-    page.setStrokeColor(colors.HexColor("#527A99"))
-    page.setLineWidth(1)
-    page.roundRect(panel_x, panel_y, panel_width, panel_height, 10, stroke=1, fill=0)
-    paragraph.drawOn(page, panel_x + _PADDING, panel_y + _PADDING)
+    # drawOn recebe a coordenada da base do parágrafo: 36 pontos acima da
+    # borda inferior. Não há caixa, preenchimento nem linha decorativa.
+    paragraph.drawOn(page, _MARGIN, _MARGIN)
     page.showPage()
     page.save()
     

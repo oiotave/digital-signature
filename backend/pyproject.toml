@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "digital-signature"
 version = "0.1.0"
-description = "Estrutura inicial de um sistema de assinatura digital de PDFs"
+description = "Backend de um sistema de assinatura digital de PDFs"
 requires-python = ">=3.11"
 dependencies = [
     "argon2-cffi>=25.1,<26",

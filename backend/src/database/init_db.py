@@ -11,7 +11,8 @@ SCHEMA_FILE = Path(__file__).with_name("schema.sql")
 EXPECTED_COLUMNS = {
     "users": {"id", "name", "email", "password_hash"},
     "user_keys": {"id", "user_id", "public_key", "encrypted_private_key", "created_at", "revoked_at"},
-    "signatures": {"id", "user_id", "document_hash", "signature", "key_id", "created_at"}
+    "signatures": {"id", "user_id", "document_hash", "signature", "key_id", "created_at"},
+    "documents": {"id", "user_id", "filename", "original_pdf", "signed_pdf", "signature_id", "submitted_at"},
 }
 
 def load_settings() -> dict[str, str | int]:
@@ -67,9 +68,8 @@ def create_database(settings: dict[str, str | int]) -> bool:
             return False
         
         # Identificadores SQL não podem usar %s: sql.Identifier faz o escape
-        connection.execute(
-            sql.SQL("CREATE DATABASE {}").format(sql.Identifier(str(settings["database"]))))
-    
+        connection.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(str(settings["database"]))))
+
     return True
 
 def create_schema(settings: dict[str, str | int]) -> None:
@@ -86,14 +86,14 @@ def create_schema(settings: dict[str, str | int]) -> None:
         password=settings["password"],
         dbname=settings["database"]) as connection:
 
-        # Estas duas tabelas pertenciam à versão anterior e não são apagadas
-        # automaticamente para preservar quaisquer dados que já contenham
+        # key_pairs pertencia a uma versão anterior. A tabela documents agora
+        # é parte do esquema atual e é conferida pela lista de colunas abaixo.
         legacy_tables = connection.execute(
-            "SELECT to_regclass('key_pairs'), to_regclass('documents')").fetchone()
+            "SELECT to_regclass('key_pairs')").fetchone()
         
         if any(legacy_tables):
             raise ValueError(
-                "O banco contém tabelas do esquema anterior. Migre os dados antes "
+                "O banco contém key_pairs do esquema anterior. Migre os dados antes "
                 "de aplicar o novo esquema. Nenhuma tabela será removida automaticamente.")
 
         # A estrutura existente deve coincidir com a lista de campos atual
@@ -101,7 +101,7 @@ def create_schema(settings: dict[str, str | int]) -> None:
             """SELECT table_name, column_name
                FROM information_schema.columns
                WHERE table_schema = current_schema()
-                 AND table_name IN ('users', 'user_keys', 'signatures')""").fetchall()
+                 AND table_name IN ('users', 'user_keys', 'signatures', 'documents')""").fetchall()
         
         for table, expected in EXPECTED_COLUMNS.items():
             # Tabela ausente resulta em conjunto vazio e pode ser criada
@@ -111,6 +111,18 @@ def create_schema(settings: dict[str, str | int]) -> None:
                 raise ValueError(
                     f"A tabela {table} já existe com colunas diferentes. "
                     "Migre o esquema antes de executar o inicializador.")
+
+        # A criação do índice único não deve surpreender com uma falha SQL
+        # pouco clara se um banco antigo tiver várias chaves do mesmo usuário.
+        duplicate = connection.execute(
+            """SELECT user_id FROM user_keys
+               GROUP BY user_id HAVING COUNT(*) > 1 LIMIT 1"""
+        ).fetchone() if any(name == "user_keys" for name, _ in columns) else None
+        if duplicate is not None:
+            raise ValueError(
+                "Há usuários com mais de uma chave em user_keys. "
+                "Resolva esses registros antes de aplicar a restrição única."
+            )
 
         # Todas as tabelas e índices são aplicados na mesma transação
         connection.execute(schema)
@@ -124,7 +136,6 @@ def main() -> None:
     create_schema(settings)
     action = "criado" if created else "já existente"
     print(f"Banco {settings['database']} {action}; esquema inicial aplicado.")
-
 
 # Importar o módulo não cria nem altera o banco por acidente.
 if __name__ == "__main__":

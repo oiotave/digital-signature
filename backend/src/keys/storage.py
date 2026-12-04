@@ -73,7 +73,7 @@ def encrypt_private_key(private_key_pem: bytes, *, user_id: int, public_key: str
 
     if len(master_key) != 32:
         raise ValueError("master_key deve ter exatamente 32 bytes")
-
+    
     associated_data = _associated_data(user_id, public_key)
     nonce = os.urandom(_NONCE_SIZE) # Um nonce aleatório novo evita reutilizar o mesmo par (chave, nonce)
 
