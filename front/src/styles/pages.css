@@ -9,7 +9,7 @@
 .auth-form .primary-button { width: 100%; margin-top: -4px; }
 
 /* Início e cartões de ação. */
-.home-page { padding: 46px 32px; }
+.home-page { width: min(100%, 1024px); margin-inline: auto; padding: 46px 32px; }
 .eyebrow { margin-bottom: 8px; color: var(--muted-foreground); font-size: 14px; letter-spacing: .015em; }
 .home-page h1 { margin-bottom: 30px; }
 .action-grid { display: grid; gap: 24px; max-width: 960px; }
@@ -47,8 +47,8 @@
 .notice strong { font-weight: 600; }
 .notice p { margin-top: 5px; color: var(--muted-foreground); }
 
-/* Dados da conta e estado vazio do cofre. */
-.account-page { padding: 46px 32px; }
+/* Dados da conta e documentos reunidos na página Perfil. */
+.account-page { width: min(100%, 1024px); margin-inline: auto; padding: 46px 32px; }
 .profile-header { display: flex; align-items: center; gap: 17px; margin: 32px 0; }
 .profile-header h2 { font-size: 25px; }
 .avatar { width: 64px; height: 64px; display: grid; place-items: center; background: var(--muted); border-radius: 50%; }
@@ -56,7 +56,9 @@
 .profile-details div { display: grid; gap: 8px; }
 .profile-details dt { color: var(--muted-foreground); }
 .profile-details dd { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
-.documents-page .empty-documents { min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; margin-top: 40px; border: 1px dashed var(--border); border-radius: 20px; text-align: center; }
+.profile-documents { max-width: 960px; margin-top: 56px; }
+.profile-documents h2 { font-size: 25px; }
+.empty-documents { min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; margin-top: 32px; border: 1px dashed var(--border); border-radius: 20px; text-align: center; }
 .empty-documents p { color: var(--muted-foreground); font-size: 16px; }
 .empty-documents a { font-size: 16px; }
 

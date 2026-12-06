@@ -4,12 +4,11 @@ import { renderHome } from "./pages/home.js";
 import { renderSign } from "./pages/sign.js";
 import { renderValidate } from "./pages/validate.js";
 import { renderProfile } from "./pages/profile.js";
-import { renderDocuments } from "./pages/documents.js";
 
 const PROFILE_KEY = "selo_front_demo_profile";
 const titles = {
   "/": "Entrar", "/inicio": "Início", "/assinar": "Assinar",
-  "/validar": "Validar", "/perfil": "Perfil", "/documentos": "Meus documentos",
+  "/validar": "Validar", "/perfil": "Perfil",
 };
 
 /** Mantém apenas nome e e-mail da demonstração nesta aba, nunca a senha. */
@@ -24,13 +23,14 @@ function readProfile() {
 
 export function startApp(root) {
   let profile = readProfile();
-  let expanded = false;
   const routes = {
     "/inicio": renderHome, "/assinar": renderSign, "/validar": renderValidate,
-    "/perfil": renderProfile, "/documentos": renderDocuments,
+    "/perfil": renderProfile,
   };
 
   function navigate(path) {
+    // Marcadores antigos de "Meus documentos" passam a abrir a página unificada.
+    if (path === "/documentos") path = "/perfil";
     const next = (routes[path] || path === "/") ? path : "/inicio";
     if (window.location.hash !== `#${next}`) window.location.hash = next;
     else render();
@@ -50,10 +50,11 @@ export function startApp(root) {
 
   function render() {
     let path = window.location.hash.slice(1) || "/";
+    if (path === "/documentos") { navigate("/perfil"); return; }
     if (!profile && path !== "/") { navigate("/"); return; }
     if (profile && path === "/") { navigate("/inicio"); return; }
     if (!titles[path]) { navigate(profile ? "/inicio" : "/"); return; }
-    document.title = `${titles[path]} — Selo`;
+    document.title = `${titles[path]} — Assinador Digital`;
     root.replaceChildren();
     if (!profile) {
       root.append(renderAuth(setProfile));
@@ -61,8 +62,7 @@ export function startApp(root) {
     }
     const page = routes[path]({ profile, navigate });
     root.append(createLayout({
-      route: path, expanded, navigate, logout,
-      toggleSidebar: () => { expanded = !expanded; render(); },
+      route: path, navigate, logout,
     }, page));
   }
 

@@ -1,4 +1,5 @@
-@import url("./tokens.css");
-@import url("./base.css");
-@import url("./layout.css");
-@import url("./pages.css");
+/* Versionar cada import evita manter módulos CSS antigos no cache do navegador. */
+@import url("./tokens.css?v=assinador-digital");
+@import url("./base.css?v=assinador-digital");
+@import url("./layout.css?v=assinador-digital");
+@import url("./pages.css?v=assinador-digital");

@@ -1,4 +1,4 @@
-/* Paleta e tipografia observadas no mockup publicado. */
+/* Paleta do mockup e fonte simples disponível no sistema. */
 :root {
   --background: oklch(97.5% 0.012 85);
   --foreground: oklch(22% 0.04 260);
@@ -11,6 +11,5 @@
   --accent: oklch(80% 0.13 75);
   --success: oklch(55% 0.13 155);
   --radius: 12px;
-  --font-sans: "Inter", system-ui, sans-serif;
-  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
