@@ -1,6 +1,8 @@
 import { fromHtml } from "../components/utils.js";
+import { apiRequest, setCsrfToken } from "../components/api.js";
+import { showFeedback } from "../components/feedback.js";
 
-/** Entrada e cadastro são somente formulários de navegação da demonstração. */
+/** Cadastro e entrada usam o backend; a senha nunca é guardada no navegador. */
 export function renderAuth(onEnter) {
   const page = fromHtml(`<main class="auth-page"><section class="auth-panel">
     <div class="auth-tabs" role="tablist" aria-label="Acesso">
@@ -14,14 +16,18 @@ export function renderAuth(onEnter) {
       <label>Senha<input name="password" type="password" autocomplete="current-password" required /></label>
       <button class="primary-button" type="submit">Entrar</button>
     </form>
+    <div class="feedback-slot" aria-live="polite"></div>
   </section></main>`);
   let mode = "login";
   const form = page.querySelector("form");
   const tabs = page.querySelectorAll("[data-mode]");
   const nameField = page.querySelector(".name-field");
+  const feedback = page.querySelector(".feedback-slot");
+  const submit = form.querySelector("button[type=submit]");
 
   tabs.forEach((tab) => tab.addEventListener("click", () => {
     mode = tab.dataset.mode;
+    feedback.replaceChildren();
     tabs.forEach((item) => item.setAttribute("aria-selected", String(item === tab)));
     page.querySelector("h1").textContent = mode === "register" ? "Crie sua conta" : "Bem-vindo de volta";
     nameField.hidden = mode !== "register";
@@ -30,14 +36,30 @@ export function renderAuth(onEnter) {
     form.querySelector("button[type=submit]").textContent = mode === "register" ? "Criar conta" : "Entrar";
   }));
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = new FormData(form);
-    const email = String(data.get("email") || "").trim();
-    const rawName = String(data.get("name") || "").trim();
-    // A senha só aciona a validação nativa do formulário; não é armazenada.
-    const name = mode === "register" ? rawName : email.split("@")[0];
-    onEnter({ name, email });
+    const payload = {
+      email: String(data.get("email") || "").trim(),
+      password: String(data.get("password") || ""),
+      ...(mode === "register" ? { name: String(data.get("name") || "").trim() } : {}),
+    };
+    submit.disabled = true;
+    submit.textContent = mode === "register" ? "Criando conta…" : "Entrando…";
+    feedback.replaceChildren();
+    try {
+      const response = await apiRequest(mode === "register" ? "/api/register" : "/api/login", {
+        method: "POST", data: payload,
+      });
+      setCsrfToken(response.csrf_token);
+      form.querySelector("[name=password]").value = "";
+      onEnter(response.profile);
+    } catch (error) {
+      showFeedback(feedback, { title: "Não foi possível continuar", message: error.message, tone: "error" });
+    } finally {
+      submit.disabled = false;
+      submit.textContent = mode === "register" ? "Criar conta" : "Entrar";
+    }
   });
   return page;
 }

@@ -1,47 +1,116 @@
+import { apiRequest, downloadDocument, fileToBase64 } from "../components/api.js";
+import { showFeedback } from "../components/feedback.js";
+import { promptForSigningPassword } from "../components/identity-modal.js";
 import { createPdfPicker } from "../components/pdf-picker.js";
-import { icon } from "../components/icons.js";
 import { createTechnicalView } from "../components/technical-view.js";
-import { escapeHtml, fromHtml } from "../components/utils.js";
+import { fromHtml } from "../components/utils.js";
 
-/** Reproduz a seleção e o diálogo, sem gerar assinatura criptográfica. */
-export function renderSign() {
+/** Assinatura imediata e submissão pendente compartilham o PDF selecionado. */
+export function renderSign({ navigate }) {
   const page = fromHtml(`<section class="flow-page">
     <h1>Assinar documento</h1>
-    <p class="page-subtitle">Anexe o PDF que deseja assinar.</p>
-    <div class="feedback-slot" aria-live="polite"></div>
+    <p class="page-subtitle">Anexe um PDF para assinar agora ou guardar para depois.</p>
     <div class="picker-slot"></div>
-    <button class="primary-button flow-button" type="button" disabled>Confirmar assinatura</button>
+    <div class="flow-actions">
+      <button class="primary-button sign-button" type="button" disabled>Confirmar assinatura</button>
+      <button class="secondary-button submit-button" type="button" disabled>Enviar para assinar depois</button>
+    </div>
+    <div class="feedback-slot" aria-live="polite"></div>
     <div class="technical-slot"></div>
   </section>`);
-  const action = page.querySelector(".flow-button");
+  const signButton = page.querySelector(".sign-button");
+  const submitButton = page.querySelector(".submit-button");
   const feedback = page.querySelector(".feedback-slot");
-  const picker = createPdfPicker((file) => { action.disabled = !file; feedback.replaceChildren(); });
+  const technical = createTechnicalView("sign");
+  const picker = createPdfPicker((file) => {
+    signButton.disabled = !file;
+    submitButton.disabled = !file;
+    feedback.replaceChildren();
+    technical.clear();
+  });
   page.querySelector(".picker-slot").append(picker.element);
-  // O painel usa apenas exemplos fixos e permanece independente do PDF escolhido.
-  page.querySelector(".technical-slot").append(createTechnicalView("sign"));
+  page.querySelector(".technical-slot").append(technical.element);
 
-  action.addEventListener("click", () => {
+  function setBusy(busy) {
+    signButton.disabled = busy || !picker.getFile();
+    submitButton.disabled = busy || !picker.getFile();
+    signButton.textContent = busy ? "Processando…" : "Confirmar assinatura";
+  }
+
+  /** Baixa a versão assinada da linha criada no PostgreSQL. */
+  function addDownload(documentId, filename) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondary-button result-action";
+    button.textContent = "Baixar PDF assinado";
+    button.addEventListener("click", async () => {
+      try {
+        await downloadDocument(documentId, `${filename.replace(/\.pdf$/i, "")}_assinado.pdf`);
+      } catch (error) {
+        showFeedback(feedback, { title: "Falha no download", message: error.message, tone: "error" });
+      }
+    });
+    feedback.append(button);
+  }
+
+  signButton.addEventListener("click", async () => {
     const file = picker.getFile();
     if (!file) return;
-    const overlay = fromHtml(`<div class="modal-backdrop"><section class="identity-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <button class="icon-button modal-close" type="button" aria-label="Fechar">${icon("close", 17)}</button>
-      <h2 id="modal-title">Confirme sua identidade</h2>
-      <p>Digite seu e-mail e senha para assinar "${escapeHtml(file.name)}".</p>
-      <form><label>E-mail<input type="email" autocomplete="email" required /></label><label>Senha<input type="password" autocomplete="current-password" required /></label>
-      <div class="modal-actions"><button class="secondary-button cancel" type="button">Cancelar</button><button class="primary-button" type="submit">Assinar</button></div></form>
-    </section></div>`);
-    const close = () => overlay.remove();
-    overlay.querySelector(".cancel").addEventListener("click", close);
-    overlay.querySelector(".modal-close").addEventListener("click", close);
-    overlay.addEventListener("click", (event) => { if (event.target === overlay) close(); });
-    overlay.querySelector("form").addEventListener("submit", (event) => {
-      event.preventDefault();
-      close();
+    const password = await promptForSigningPassword(file.name);
+    if (password === null) return;
+    setBusy(true);
+    try {
+      const pdfBase64 = await fileToBase64(file);
+      const result = await apiRequest("/api/sign", {
+        method: "POST", data: { filename: file.name, password, pdf_base64: pdfBase64 },
+      });
       picker.clear();
-      feedback.innerHTML = `<div class="notice notice-demo" role="status">${icon("info", 22)}<div><strong>Prévia da interface concluída</strong><p>A assinatura digital de "${escapeHtml(file.name)}" ficará disponível após a integração com o backend.</p></div></div>`;
-    });
-    document.body.append(overlay);
-    overlay.querySelector("input").focus();
+      technical.setData(result.technical);
+      showFeedback(feedback, {
+        title: "Documento assinado",
+        message: `Assinatura nº ${result.signature_id} registrada. O PDF final pode ser validado diretamente, sem informar esse número.`,
+        tone: "success",
+      });
+      addDownload(result.document_id, file.name);
+    } catch (error) {
+      // O backend usa esta resposta específica para senha incorreta. A
+      // mensagem fica na página, mantendo o PDF e a sessão para nova tentativa.
+      if (error.message === "Assinatura não validada") {
+        showFeedback(feedback, { title: "Assinatura não validada", tone: "error" });
+      } else {
+        showFeedback(feedback, { title: "Não foi possível assinar", message: error.message, tone: "error" });
+      }
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  submitButton.addEventListener("click", async () => {
+    const file = picker.getFile();
+    if (!file) return;
+    setBusy(true);
+    try {
+      const pdfBase64 = await fileToBase64(file);
+      const result = await apiRequest("/api/documents", {
+        method: "POST", data: { filename: file.name, pdf_base64: pdfBase64 },
+      });
+      picker.clear();
+      showFeedback(feedback, {
+        title: "Documento enviado",
+        message: `O PDF nº ${result.document.id} está pendente. Você pode assiná-lo na página Perfil.`,
+        tone: "success",
+      });
+      const profileLink = document.createElement("button");
+      profileLink.type = "button";
+      profileLink.className = "secondary-button result-action";
+      profileLink.textContent = "Abrir Perfil";
+      profileLink.addEventListener("click", () => navigate("/perfil"));
+      feedback.append(profileLink);
+    } catch (error) {
+      showFeedback(feedback, { title: "Não foi possível enviar", message: error.message, tone: "error" });
+    } finally {
+      setBusy(false);
+    }
   });
   return page;
 }

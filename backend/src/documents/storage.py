@@ -63,16 +63,25 @@ def submit_document(
     O conteúdo é armazenado em BYTEA no PostgreSQL. A consulta posterior não
     depende de um caminho de arquivo local que poderia desaparecer ou mudar.
     """
+    user = authenticate_user(connection, email=email, password=password)
+    return submit_document_for_user(
+        connection, user_id=user.user_id, filename=filename, pdf_data=pdf_data,
+    )
+
+
+def submit_document_for_user(
+    connection: Connection, *, user_id: int, filename: str, pdf_data: bytes,
+) -> DocumentSummary:
+    """Guarda uma submissão do dono já autenticado pela sessão HTTP."""
     name = Path(filename).name.strip()
     if not name or name in (".", ".."):
         raise ValueError("Informe um nome de arquivo válido")
     _validate_pdf(pdf_data)
     with connection.transaction():
-        user = authenticate_user(connection, email=email, password=password)
         row = connection.execute(
             """INSERT INTO documents (user_id, filename, original_pdf)
                VALUES (%s, %s, %s) RETURNING id, submitted_at""",
-            (user.user_id, name, pdf_data),
+            (user_id, name, pdf_data),
         ).fetchone()
     return DocumentSummary(row[0], name, row[1], None, None)
 
@@ -82,12 +91,17 @@ def list_user_documents(
 ) -> list[DocumentSummary]:
     """Lista somente as submissões do usuário autenticado, com seu estado."""
     user = authenticate_user(connection, email=email, password=password)
+    return list_documents_for_user(connection, user_id=user.user_id)
+
+
+def list_documents_for_user(connection: Connection, *, user_id: int) -> list[DocumentSummary]:
+    """Consulta documentos do usuário identificado pela sessão HTTP."""
     rows = connection.execute(
         """SELECT d.id, d.filename, d.submitted_at, d.signature_id, s.created_at
            FROM documents AS d
            LEFT JOIN signatures AS s ON s.id = d.signature_id
            WHERE d.user_id = %s ORDER BY d.submitted_at DESC, d.id DESC""",
-        (user.user_id,),
+        (user_id,),
     ).fetchall()
     return [DocumentSummary(*row) for row in rows]
 
@@ -104,12 +118,23 @@ def get_user_document(
     if isinstance(document_id, bool) or not isinstance(document_id, int) or document_id <= 0:
         raise ValueError("document_id deve ser um inteiro positivo")
     user = authenticate_user(connection, email=email, password=password)
+    return get_document_for_user(
+        connection, user_id=user.user_id, document_id=document_id, for_update=for_update,
+    )
+
+
+def get_document_for_user(
+    connection: Connection, *, user_id: int, document_id: int, for_update: bool = False,
+) -> StoredDocument | None:
+    """Recupera um PDF após a camada HTTP já ter autenticado a sessão."""
+    if isinstance(document_id, bool) or not isinstance(document_id, int) or document_id <= 0:
+        raise ValueError("document_id deve ser um inteiro positivo")
     lock = " FOR UPDATE" if for_update else ""
     row = connection.execute(
         """SELECT id, user_id, filename, original_pdf, signed_pdf,
                   signature_id, submitted_at
            FROM documents WHERE id = %s AND user_id = %s""" + lock,
-        (document_id, user.user_id),
+        (document_id, user_id),
     ).fetchone()
     if row is None:
         return None

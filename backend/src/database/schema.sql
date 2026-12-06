@@ -39,6 +39,9 @@ CREATE TABLE IF NOT EXISTS signatures (
 -- Uma segunda inserção do mesmo user_id falha mesmo fora do cadastro Python.
 CREATE UNIQUE INDEX IF NOT EXISTS user_keys_one_per_user_idx ON user_keys(user_id);
 CREATE INDEX IF NOT EXISTS signatures_user_id_idx ON signatures(user_id);
+-- A validação de um PDF recebido localiza a linha pelos bytes RSA-PSS do CMS.
+-- O índice acelera a busca; a verificação criptográfica completa vem depois.
+CREATE INDEX IF NOT EXISTS signatures_signature_idx ON signatures(signature);
 
 -- A chave composta permite que documents confira, no próprio PostgreSQL,
 -- que uma assinatura associada pertence ao mesmo usuário do documento.

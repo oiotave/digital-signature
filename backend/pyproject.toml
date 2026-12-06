@@ -20,9 +20,9 @@ dependencies = [
 ]
 
 [project.scripts]
-digital-signature = "src.cli:main"
+digital-signature = "src.web.server:main"
 
-# Inclui os subpacotes auth, keys, documents, signatures e database.
+# Inclui os subpacotes de domínio e o servidor web.
 [tool.setuptools.packages.find]
 include = ["src*"]
 

@@ -7,6 +7,7 @@
 .auth-panel h1 { margin-bottom: 24px; font-size: 31px; }
 .auth-form { display: grid; gap: 22px; }
 .auth-form .primary-button { width: 100%; margin-top: -4px; }
+.auth-panel .feedback-slot:not(:empty) { margin-top: 18px; }
 
 /* Início e cartões de ação. */
 .home-page { width: min(100%, 1024px); margin-inline: auto; padding: 46px 32px; }
@@ -38,6 +39,9 @@
 .file-meta small { color: var(--muted-foreground); font-size: 13px; }
 .remove-file { margin-left: auto; flex: 0 0 36px; color: var(--muted-foreground); }
 .flow-button { width: 100%; margin-top: 24px; }
+.flow-actions { display: grid; gap: 10px; margin-top: 24px; }
+.flow-actions button { width: 100%; }
+.result-action { margin-top: 12px; }
 .feedback-slot:not(:empty) { margin-top: 32px; }
 .flow-page .page-subtitle + .feedback-slot:not(:empty) { margin-top: 32px; }
 .flow-page .feedback-slot:not(:empty) + .picker-slot { margin-top: 32px; }
@@ -46,6 +50,10 @@
 .notice h2 { font-size: 21px; }
 .notice strong { font-weight: 600; }
 .notice p { margin-top: 5px; color: var(--muted-foreground); }
+.notice-success { background: #e8f5e9; border-color: #b7d8bd; }
+.notice-success svg { color: #236840; }
+.notice-error { background: #faece8; border-color: #e6beb3; }
+.notice-error svg { color: #9d3428; }
 
 /* Painel didático compartilhado por Assinar e Validar. */
 .technical-slot { margin-top: 34px; }
@@ -107,6 +115,16 @@
 .profile-details dd { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
 .profile-documents { max-width: 960px; margin-top: 56px; }
 .profile-documents h2 { font-size: 25px; }
+.documents-list { display: grid; gap: 14px; margin-top: 26px; }
+.document-card { padding: 17px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
+.document-card-main { display: flex; align-items: flex-start; gap: 14px; }
+.document-card-meta { display: grid; gap: 3px; min-width: 0; }
+.document-card-meta strong { overflow-wrap: anywhere; font-size: 15px; }
+.document-card-meta span { color: var(--muted-foreground); font-size: 12px; }
+.document-badge { margin-left: auto; padding: 4px 9px; color: #8a5a16; background: var(--muted); border-radius: 999px; font-size: 12px; white-space: nowrap; }
+.document-badge-signed { color: #236840; background: #e8f5e9; }
+.document-card-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
+.profile-technical-slot:not(:empty) { margin-top: 24px; }
 .empty-documents { min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; margin-top: 32px; border: 1px dashed var(--border); border-radius: 20px; text-align: center; }
 .empty-documents p { color: var(--muted-foreground); font-size: 16px; }
 .empty-documents a { font-size: 16px; }
@@ -131,4 +149,6 @@
   .technical-panel-body { padding: 0 16px 16px; }
   .technical-data-grid { grid-template-columns: 1fr; }
   .technical-checks li { flex-wrap: wrap; }
+  .document-card-main { flex-wrap: wrap; }
+  .document-badge { margin-left: 0; }
 }

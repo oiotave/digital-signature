@@ -30,11 +30,7 @@ class SignedDocument:
 def sign_document(connection: Connection, *, email: str, password: str,
                   pdf_data: bytes, source_filename: str = "documento.pdf",
                   document_id: int | None = None) -> SignedDocument:
-    """Assina e persiste o PDF na mesma transação do registro criptográfico.
-
-    document_id indica uma submissão pendente bloqueada nesta transação.
-    Sem ele, a operação cria uma linha nova em documents com original e final.
-    """
+    """Assina e persiste o PDF na mesma transação do registro criptográfico"""
     name = Path(source_filename).name.strip()
     if document_id is None and not name:
         raise ValueError("Informe o nome do documento")
