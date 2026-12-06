@@ -1,5 +1,6 @@
 import { createPdfPicker } from "../components/pdf-picker.js";
 import { icon } from "../components/icons.js";
+import { createTechnicalView } from "../components/technical-view.js";
 import { escapeHtml, fromHtml } from "../components/utils.js";
 
 /** Reproduz a seleção e o diálogo, sem gerar assinatura criptográfica. */
@@ -10,11 +11,14 @@ export function renderSign() {
     <div class="feedback-slot" aria-live="polite"></div>
     <div class="picker-slot"></div>
     <button class="primary-button flow-button" type="button" disabled>Confirmar assinatura</button>
+    <div class="technical-slot"></div>
   </section>`);
   const action = page.querySelector(".flow-button");
   const feedback = page.querySelector(".feedback-slot");
   const picker = createPdfPicker((file) => { action.disabled = !file; feedback.replaceChildren(); });
   page.querySelector(".picker-slot").append(picker.element);
+  // O painel usa apenas exemplos fixos e permanece independente do PDF escolhido.
+  page.querySelector(".technical-slot").append(createTechnicalView("sign"));
 
   action.addEventListener("click", () => {
     const file = picker.getFile();
