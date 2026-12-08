@@ -1,21 +1,27 @@
-# Assinador Digital
+# Assinatura digital de documentos
 
-Aplicação web local para cadastrar usuários, assinar documentos PDF e verificar a integridade de assinaturas. O navegador concentra todas as operações do usuário. Um servidor Python entrega a interface e a API, enquanto o PostgreSQL armazena contas, documentos, chaves públicas e registros de assinatura.
+Repositório do projeto final da disciplina de **Segurança Computacional** do curso de Ciência da Computação da Universidade Federal da Paraíba (UFPB). Este trabalho apresenta um sistema web local para assinatura digital de documentos PDF. Nele, é possível cadastrar usuários, assinar arquivos e verificar a integridade de PDFs assinados.
+
+As assinaturas RSA-PSS são incorporadas aos PDFs; senhas e chaves privadas recebem proteção antes do armazenamento. O projeto reúne modelagem de dados, autenticação, proteção de chaves e verificação criptográfica em uma aplicação web funcional. Os certificados incorporados são autoassinados e não representam certificação por uma autoridade externa.
+
+## Tecnologias utilizadas
+
+[![Python, JavaScript, HTML, CSS e PostgreSQL](https://skillicons.dev/icons?i=py,js,html,css,postgres)](https://skillicons.dev)
 
 ## O que é possível fazer
 
 | Fluxo | Descrição |
 | --- | --- |
-| **Cadastrar e entrar** | Cria uma conta com senha protegida por Argon2id e um par de chaves RSA-3072. A chave privada é cifrada antes de ser armazenada. O acesso à interface usa uma sessão no servidor. |
-| **Assinar agora** | Envia um PDF, confirma a senha, acrescenta um carimbo visual e incorpora uma assinatura RSA-PSS/CMS. O PDF assinado fica disponível para download. |
+| **Cadastro** | Cria uma conta com senha protegida e um par de chaves RSA-3072. A chave privada é cifrada antes de ser armazenada. O acesso à interface usa uma sessão no servidor. |
+| **Assinatura** | Envia um PDF, confirma a senha, acrescenta um carimbo visual e incorpora uma assinatura RSA-PSS/CMS. O PDF assinado fica disponível para download. |
 | **Assinar depois** | Guarda um PDF pendente para assinatura posterior na página Perfil. |
-| **Validar** | Recebe um PDF assinado e procura automaticamente seu registro pela assinatura incorporada. Confere a assinatura, o conteúdo e a chave pública vinculada ao registro no banco. Não é necessário informar um ID. |
-| **Consultar documentos** | Mostra os PDFs da conta, seus estados e as opções de assinar, baixar ou verificar. |
-| **Ver detalhes técnicos** | Apresenta hashes, etapas da verificação, `/ByteRange` e dados da assinatura, com opção de exportar um relatório de texto. |
+| **Validação** | Recebe um PDF assinado e procura automaticamente seu registro pela assinatura incorporada. Confere a assinatura, o conteúdo e a chave pública vinculada ao registro no banco. Não é necessário informar um ID. |
+| **Consulta** | Mostra os PDFs da conta, seus estados e as opções de assinar, baixar ou verificar. |
+| **Detalhes** | Apresenta hashes, etapas da verificação, `/ByteRange` e dados da assinatura, com opção de exportar um relatório. |
 
 ## Requisitos
 
-- Python 3.11 ou superior.
+- Python 3.11 ou superior;
 - PostgreSQL em execução, com um usuário capaz de criar o banco da aplicação, se ele ainda não existir, e criar tabelas e índices.
 
 ## Configurar e executar
@@ -72,6 +78,10 @@ O servidor inicializa o banco e aplica o esquema ao iniciar. O comando acima ser
 O servidor aceita PDFs de até 25 MB e escuta apenas em `127.0.0.1`. O certificado X.509 incorporado ao PDF é autoassinado; a aplicação não estabelece confiança pública por uma autoridade certificadora. O horário vem do PostgreSQL e não é um carimbo de tempo certificado.
 
 Mais detalhes estão em [`backend/README.md`](backend/README.md) e [`front/README.md`](front/README.md).
+
+## Autores
+
+Esse projeto foi desenvolvido por [Davi de Lacerda Teixeira](https://github.com/DavideLacerdaT) e [João Victor Fernandes da Silveira](https://github.com/oiotave).
 
 ## Capturas da interface
 
