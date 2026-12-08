@@ -1,16 +1,11 @@
-import argparse
 from dataclasses import dataclass
-from getpass import getpass
 
-import psycopg
 from argon2 import PasswordHasher
 from argon2.low_level import Type
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from psycopg import Connection
-from psycopg.errors import UniqueViolation
 
-from src.database.init_db import load_settings
 from src.keys.storage import load_master_key, store_user_key
 
 # O salt aleatório é gerado internamente a cada chamada de hash()
@@ -95,53 +90,3 @@ def register_user(connection: Connection, *, name: str, email: str, password: st
 
     # O retorno não inclui a senha nem o PEM privado, evitando divulgação
     return RegisteredUser(user_id=user_id, key_id=key_id, public_key=public_key)
-
-def main() -> None:
-    """Permite cadastrar uma pessoa pelo terminal, sem expor a senha em argv"""
-    parser = argparse.ArgumentParser(description="Cadastra usuário e par RSA-3072")
-    parser.add_argument("--name", required=True, help="Nome do usuário")
-    parser.add_argument("--email", required=True, help="E-mail do usuário")
-    args = parser.parse_args()
-
-    # Erros de configuração aparecem antes de solicitar a senha ao operador
-    try:
-        settings = load_settings()
-        load_master_key()
-    
-    except ValueError as exc:
-        parser.exit(1, f"Configuração inválida: {exc}\n")
-
-    # getpass evita ecoar a senha e a confirmação detecta erros de digitação
-    password = getpass("Senha: ")
-    confirmation = getpass("Confirme a senha: ")
-    if password != confirmation:
-        parser.exit(1, "As senhas não coincidem.\n")
-
-    try:
-        # A conexão aponta diretamente para o banco da aplicação
-        with psycopg.connect(
-            host=settings["host"],
-            port=settings["port"],
-            user=settings["user"],
-            password=settings["password"],
-            dbname=settings["database"],
-        ) as connection:
-            registered = register_user(
-                connection, name=args.name, email=args.email, password=password)
-
-    except UniqueViolation:
-        parser.exit(1, "E-mail já cadastrado.\n")
-    
-    except ValueError as exc:
-        parser.exit(1, f"Cadastro inválido: {exc}\n")
-    
-    except psycopg.Error:
-        # Não imprimir detalhes da conexão evita divulgar credenciais em logs
-        parser.exit(1, "Falha ao cadastrar no PostgreSQL.\n")
-
-    # Exibir apenas identificadores públicos confirma o sucesso da operação
-    print(f"Usuário {registered.user_id} cadastrado com chave {registered.key_id}.")
-
-# A importação do módulo não executa cadastro nem solicita senha
-if __name__ == "__main__":
-    main()

@@ -11,13 +11,11 @@ armazena certificado emitido por autoridade externa. Leitores conseguem obter
 a chave pública e verificar a integridade, mas esse certificado sozinho não
 estabelece confiança pública na identidade.
 
-metadata.py consulta os vínculos RF08/RF09: usuário responsável, chave pública
+metadata.py consulta os vínculos: usuário responsável, chave pública
 utilizada e data/hora registrada no PostgreSQL. Esses metadados não validam o
 conteúdo criptográfico de um PDF recebido.
 
-verification.py implementa o RF04: confere o CMS, o conteúdo coberto pelo
+verification.py confere o CMS, o conteúdo coberto pelo
 /ByteRange, a ausência de alterações posteriores e a correspondência entre
 certificado incorporado, assinatura e registro do banco.
-
-Importar este pacote não assina arquivos nem consulta o banco.
 """

@@ -1,6 +1,6 @@
 # Assinador Digital
 
-Aplicação web local para cadastrar usuários, assinar PDFs e verificar a autenticidade de assinaturas incorporadas. O backend usa Python e PostgreSQL; o front usa HTML, CSS e JavaScript modular, servido pelo mesmo processo Python. As operações do usuário são feitas pela interface, sem menu de CLI.
+Aplicação web local para cadastrar usuários, assinar PDFs e verificar a autenticidade de assinaturas incorporadas. O backend usa Python e PostgreSQL; o front usa HTML, CSS e JavaScript modular, servido pelo mesmo processo Python. Todas as operações do usuário são feitas pela interface web.
 
 ## Iniciar
 

@@ -1,11 +1,8 @@
-import argparse
 from dataclasses import dataclass
 from datetime import datetime
 from hmac import compare_digest
 from io import BytesIO
-from pathlib import Path
 
-import psycopg
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from psycopg import Connection
@@ -14,15 +11,8 @@ from pyhanko.sign.validation import validate_pdf_signature
 from pyhanko.sign.validation.status import SignatureCoverageLevel
 from pyhanko_certvalidator.context import ValidationContext
 
-from src.database.init_db import load_settings
-
 @dataclass(frozen=True)
 class VerificationResult:
-    """
-    valid só é True quando o CMS, a cobertura do PDF e o registro da
-    assinatura concordam. O horário é o registrado pelo PostgreSQL, não um
-    carimbo de tempo certificado por uma autoridade externa.
-    """
     valid: bool
     reason: str
     signature_id: int
@@ -33,11 +23,10 @@ class VerificationResult:
 
 def verify_document(connection: Connection, *, pdf_data: bytes, signature_id: int) -> VerificationResult:
     """Valida uma assinatura incorporada e seu vínculo ao registro indicado"""
+    
     if isinstance(signature_id, bool) or not isinstance(signature_id, int) or signature_id <= 0:
         raise ValueError("signature_id deve ser um inteiro positivo")
 
-    # A consulta associa a linha assinada ao dono e à chave usada. A FK
-    # composta do esquema impede que key_id pertença a outro usuário.
     row = connection.execute(
         """SELECT s.user_id, u.name, s.key_id, k.public_key, s.document_hash, s.signature, s.created_at
            FROM signatures AS s
@@ -51,7 +40,7 @@ def verify_document(connection: Connection, *, pdf_data: bytes, signature_id: in
     user_id, user_name, key_id, public_key_pem, stored_hash, stored_signature, created_at = row
 
     def invalid(reason: str) -> VerificationResult:
-        """Mantém os metadados do registro ao relatar uma falha de validação."""
+        """Mantém os metadados do registro ao relatar uma falha de validação"""
         return VerificationResult(False, reason, signature_id, user_id, user_name, key_id, created_at)
 
     if not pdf_data:
@@ -59,7 +48,7 @@ def verify_document(connection: Connection, *, pdf_data: bytes, signature_id: in
 
     try:
         # A interpretação do PDF e do CMS recebe bytes potencialmente hostis.
-        # Apenas esta etapa é isolada: erros SQL continuam visíveis ao chamador.
+        # Apenas esta etapa é isolada: erros SQL continuam visíveis ao chamador
         reader = PdfFileReader(BytesIO(pdf_data), strict=True)
         signatures = reader.embedded_signatures
         if len(signatures) != 1 or len(reader.embedded_regular_signatures) != 1:
@@ -110,32 +99,3 @@ def verify_document(connection: Connection, *, pdf_data: bytes, signature_id: in
         return invalid("PDF ou assinatura incorporada inválidos")
 
     return VerificationResult(True, "Assinatura válida e documento íntegro", signature_id, user_id, user_name, key_id, created_at)
-
-def main() -> None:
-    """Confere pelo terminal um PDF e o ID de sua assinatura no banco."""
-    parser = argparse.ArgumentParser(description="Valida uma assinatura PDF registrada")
-    parser.add_argument("--input", required=True, type=Path, help="PDF assinado recebido")
-    parser.add_argument("--signature-id", required=True, type=int, help="ID da assinatura no banco")
-    args = parser.parse_args()
-
-    try:
-        settings = load_settings()
-        pdf_data = args.input.read_bytes()
-        with psycopg.connect(
-            host=settings["host"], port=settings["port"], user=settings["user"],
-            password=settings["password"], dbname=settings["database"]
-        ) as connection:
-            result = verify_document(connection, pdf_data=pdf_data, signature_id=args.signature_id)
-    except (ValueError, OSError) as exc:
-        parser.exit(1, f"Não foi possível validar o documento: {exc}\n")
-    except psycopg.Error:
-        parser.exit(1, "Falha ao consultar o PostgreSQL.\n")
-
-    if not result.valid:
-        parser.exit(1, f"Assinatura inválida: {result.reason}.\n")
-    print(f"{result.reason}. Autor: {result.user_name}; assinatura {result.signature_id}; "
-          f"registrada em {result.created_at.isoformat()}.")
-
-
-if __name__ == "__main__":
-    main()

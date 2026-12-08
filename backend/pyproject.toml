@@ -19,9 +19,6 @@ dependencies = [
     "reportlab>=4.2,<5",
 ]
 
-[project.scripts]
-digital-signature = "src.web.server:main"
-
 # Inclui os subpacotes de domínio e o servidor web.
 [tool.setuptools.packages.find]
 include = ["src*"]

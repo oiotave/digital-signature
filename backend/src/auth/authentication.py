@@ -1,16 +1,12 @@
-import argparse
 from dataclasses import dataclass, field
-from getpass import getpass
 
-import psycopg
 from argon2.exceptions import InvalidHashError, VerificationError
-from cryptography.exceptions import InvalidTag, UnsupportedAlgorithm
+from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from psycopg import Connection
 
 from src.auth.registration import PASSWORD_HASHER
-from src.database.init_db import load_settings
 from src.keys.storage import decrypt_private_key, load_master_key
 
 # Um hash fictício para quando o e-mail não existe
@@ -42,12 +38,9 @@ class AuthorizedSigningKey:
 def authenticate_user(connection: Connection, *, email: str, password: str) -> AuthenticatedUser:
     """Verifica a senha Argon2id cadastrada para um e-mail"""
     
-    # A mesma normalização do cadastro permite localizar e-mails com caixa
-    # diferente sem alterar a identidade armazenada
     normalized_email = email.strip().lower()
     row = connection.execute(
-        "SELECT id, email, password_hash FROM users WHERE email = %s",
-        (normalized_email,)).fetchone()
+        "SELECT id, email, password_hash FROM users WHERE email = %s", (normalized_email,)).fetchone()
 
     password_hash = row[2] if row is not None else _DUMMY_PASSWORD_HASH
     
@@ -75,8 +68,7 @@ def authorize_signing(connection: Connection, *, email: str, password: str) -> A
         """SELECT id, public_key, encrypted_private_key
            FROM user_keys
            WHERE user_id = %s AND revoked_at IS NULL
-           FOR SHARE""",
-        (user.user_id,)).fetchone()
+           FOR SHARE""", (user.user_id,)).fetchone()
 
     if row is None:
         raise AuthorizationError("Chave indisponível para assinatura")
@@ -111,50 +103,3 @@ def authorize_signing(connection: Connection, *, email: str, password: str) -> A
         key_id=selected_key_id,
         public_key=public_key,
         private_key=private_key)
-
-def main() -> None:
-    """Exercita a autorização por terminal; ainda não assina documentos"""
-    parser = argparse.ArgumentParser(description="Confere acesso a uma chave de assinatura")
-    parser.add_argument("--email", required=True, help="E-mail cadastrado")
-    args = parser.parse_args()
-
-    # Verifica a configuração de conexão antes de pedir a senha no terminal
-    try:
-        settings = load_settings()
-    
-    except ValueError as exc:
-        parser.exit(1, f"Configuração inválida: {exc}\n")
-    
-    password = getpass("Senha: ")
-
-    try:
-        with psycopg.connect(
-            host=settings["host"],
-            port=settings["port"],
-            user=settings["user"],
-            password=settings["password"],
-            dbname=settings["database"],
-        ) as connection:
-            authorized = authorize_signing(
-                connection, email=args.email, password=password)
-
-    except AuthenticationError:
-        parser.exit(1, "Credenciais inválidas.\n")
-    
-    except AuthorizationError:
-        parser.exit(1, "Chave indisponível para assinatura.\n")
-    
-    except (KeyMaterialError, ValueError, InvalidTag):
-        # Não enviar detalhes do segredo AES-GCM nem da chave privada à saída
-        parser.exit(1, "Não foi possível liberar a chave de assinatura.\n")
-    
-    except psycopg.Error:
-        parser.exit(1, "Falha ao consultar o PostgreSQL.\n")
-
-    # O comando informa apenas IDs públicos; o objeto privado é descartado ao
-    # terminar o processo e nenhuma assinatura foi produzida
-    print(f"Autorizado: usuário {authorized.user_id}, chave {authorized.key_id}.")
-
-# A importação do módulo não solicita senha nem acessa o banco
-if __name__ == "__main__":
-    main()

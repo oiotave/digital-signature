@@ -1,5 +1,5 @@
 """
-Proteção e persistência das chaves privadas (RF02)
+Proteção e persistência das chaves privadas.
 
 storage.py recebe o par gerado por auth.registration e cifra a chave privada
 antes de gravá-la no PostgreSQL. A chave mestra AES-256 vem do ambiente ou do

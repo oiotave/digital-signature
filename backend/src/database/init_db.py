@@ -12,7 +12,7 @@ EXPECTED_COLUMNS = {
     "users": {"id", "name", "email", "password_hash"},
     "user_keys": {"id", "user_id", "public_key", "encrypted_private_key", "created_at", "revoked_at"},
     "signatures": {"id", "user_id", "document_hash", "signature", "key_id", "created_at"},
-    "documents": {"id", "user_id", "filename", "original_pdf", "signed_pdf", "signature_id", "submitted_at"},
+    "documents": {"id", "user_id", "filename", "original_pdf", "signed_pdf", "signature_id", "submitted_at"}
 }
 
 def load_settings() -> dict[str, str | int]:
@@ -60,10 +60,7 @@ def create_database(settings: dict[str, str | int]) -> bool:
         autocommit=True) as connection:
         
         # O nome do banco é passado como valor parametrizado na consulta
-        exists = connection.execute(
-            "SELECT 1 FROM pg_database WHERE datname = %s",
-            (settings["database"],)).fetchone()
-
+        exists = connection.execute("SELECT 1 FROM pg_database WHERE datname = %s", (settings["database"],)).fetchone()
         if exists:
             return False
         
@@ -87,10 +84,8 @@ def create_schema(settings: dict[str, str | int]) -> None:
         dbname=settings["database"]) as connection:
 
         # key_pairs pertencia a uma versão anterior. A tabela documents agora
-        # é parte do esquema atual e é conferida pela lista de colunas abaixo.
-        legacy_tables = connection.execute(
-            "SELECT to_regclass('key_pairs')").fetchone()
-        
+        # é parte do esquema atual e é conferida pela lista de colunas abaixo
+        legacy_tables = connection.execute("SELECT to_regclass('key_pairs')").fetchone()
         if any(legacy_tables):
             raise ValueError(
                 "O banco contém key_pairs do esquema anterior. Migre os dados antes "
@@ -101,7 +96,7 @@ def create_schema(settings: dict[str, str | int]) -> None:
             """SELECT table_name, column_name
                FROM information_schema.columns
                WHERE table_schema = current_schema()
-                 AND table_name IN ('users', 'user_keys', 'signatures', 'documents')""").fetchall()
+               AND table_name IN ('users', 'user_keys', 'signatures', 'documents')""").fetchall()
         
         for table, expected in EXPECTED_COLUMNS.items():
             # Tabela ausente resulta em conjunto vazio e pode ser criada
@@ -112,32 +107,15 @@ def create_schema(settings: dict[str, str | int]) -> None:
                     f"A tabela {table} já existe com colunas diferentes. "
                     "Migre o esquema antes de executar o inicializador.")
 
-        # A criação do índice único não deve surpreender com uma falha SQL
-        # pouco clara se um banco antigo tiver várias chaves do mesmo usuário.
         duplicate = connection.execute(
             """SELECT user_id FROM user_keys
                GROUP BY user_id HAVING COUNT(*) > 1 LIMIT 1"""
-        ).fetchone() if any(name == "user_keys" for name, _ in columns) else None
+               ).fetchone() if any(name == "user_keys" for name, _ in columns) else None
+        
         if duplicate is not None:
             raise ValueError(
                 "Há usuários com mais de uma chave em user_keys. "
-                "Resolva esses registros antes de aplicar a restrição única."
-            )
+                "Resolva esses registros antes de aplicar a restrição única.")
 
         # Todas as tabelas e índices são aplicados na mesma transação
         connection.execute(schema)
-
-def main() -> None:
-    """Executa a sequência de inicialização e informa o resultado."""
-    # As credenciais são lidas apenas quando o comando é executado.
-    settings = load_settings()
-    created = create_database(settings)
-    # Em uma execução repetida, esta etapa reaplica apenas comandos idempotentes.
-    create_schema(settings)
-    action = "criado" if created else "já existente"
-    print(f"Banco {settings['database']} {action}; esquema inicial aplicado.")
-
-# Importar o módulo não cria nem altera o banco por acidente.
-if __name__ == "__main__":
-    main()
-

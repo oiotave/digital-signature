@@ -57,8 +57,7 @@ def _make_stamp_page(user_name: str) -> bytes:
         fontSize=_FONT_SIZE,
         leading=_LINE_HEIGHT,
         alignment=TA_LEFT,
-        textColor=colors.black,
-    )
+        textColor=colors.black)
     
     paragraph = Paragraph(escape(stamp_text), style)
     text_width = _PAGE_WIDTH - 2 * _MARGIN
@@ -70,8 +69,6 @@ def _make_stamp_page(user_name: str) -> bytes:
     stream = BytesIO()
     page = canvas.Canvas(stream, pagesize=A4)
     page.setTitle("Carimbo de assinatura digital")
-    # drawOn recebe a coordenada da base do parágrafo: 36 pontos acima da
-    # borda inferior. Não há caixa, preenchimento nem linha decorativa.
     paragraph.drawOn(page, _MARGIN, _MARGIN)
     page.showPage()
     page.save()

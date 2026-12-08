@@ -11,15 +11,11 @@ from psycopg import Connection
 
 # Nome da variável de ambiente usada para injetar a chave mestra fora do banco
 MASTER_KEY_ENV = "DIGITAL_SIGNATURE_MASTER_KEY"
-# Alternativa local: arquivo de texto fora do banco e ignorado pelo Git
+
 _ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
-# Os quatro primeiros bytes identificam a versão do formato armazenado
 _FORMAT = b"DSK1"
-# AES-GCM usa um nonce novo por cifragem; a biblioteca recomenda 12 bytes
 _NONCE_SIZE = 12
-# A API AESGCM anexa uma tag de autenticação de 16 bytes ao texto cifrado
 _TAG_SIZE = 16
-# Prefixo de domínio: impede confundir estes dados com outros usos da mesma chave
 _AAD_PREFIX = b"digital-signature/user-keys/v1\0"
 
 def load_master_key() -> bytes:
@@ -28,10 +24,7 @@ def load_master_key() -> bytes:
     # Não há valor padrão para evitar gravar dados com uma chave acidental.
     # Uma variável explícita de implantação sempre prevalece sobre o arquivo
     encoded = os.environ.get(MASTER_KEY_ENV)
-    
     if encoded is None and _ENV_FILE.exists():
-        # .env contém o segredo em texto puro; somente o dono do arquivo deve
-        # conseguir lê-lo. O teste só é aplicado quando o arquivo será usado
         if _ENV_FILE.stat().st_mode & 0o077:
             raise ValueError("Proteja o arquivo .env com chmod 600")
 
@@ -40,7 +33,6 @@ def load_master_key() -> bytes:
     if not encoded:
         raise ValueError(
             f"Defina {MASTER_KEY_ENV} no ambiente ou em .env antes de armazenar chaves privadas")
-    
     try:
         # validate=True recusa caracteres que não pertencem à codificação Base64
         key = base64.b64decode(encoded, validate=True)
@@ -133,11 +125,8 @@ def store_user_key(connection: Connection, *, user_id: int, public_key: str,
         public_key=public_key,
         master_key=master_key)
 
-    # Placeholders mantêm os valores fora do texto SQL; não há PEM privado aqui
     row = connection.execute(
         """INSERT INTO user_keys (user_id, public_key, encrypted_private_key)
-           VALUES (%s, %s, %s) RETURNING id""",
-        (user_id, public_key, encrypted)).fetchone()
-    
-    # RETURNING evita uma consulta separada para obter a identidade gerada
+           VALUES (%s, %s, %s) RETURNING id""", (user_id, public_key, encrypted)).fetchone()
+
     return row[0]
